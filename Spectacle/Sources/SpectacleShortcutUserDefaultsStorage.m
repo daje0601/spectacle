@@ -1,5 +1,12 @@
 #import "SpectacleShortcutUserDefaultsStorage.h"
 
+// This storage only reads shortcuts that very old Spectacle versions archived
+// into NSUserDefaults (before they were moved to Shortcuts.json). Those archives
+// use legacy, non-secure keyed archiving, so the deprecated API is kept on
+// purpose to preserve migration behavior.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+
 @implementation SpectacleShortcutUserDefaultsStorage
 
 + (void)initialize
@@ -72,3 +79,5 @@
 }
 
 @end
+
+#pragma clang diagnostic pop
