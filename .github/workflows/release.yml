@@ -12,9 +12,9 @@ permissions:
 
 jobs:
   build:
-    # Intel runner: the arm64 pool is often capacity-constrained. The Universal
-    # (arm64 + x86_64) app is cross-compiled either way.
-    runs-on: macos-15-intel
+    # Apple Silicon runner. The app is Universal (arm64 + x86_64) regardless of
+    # the host CPU. If no runner is acquired because of capacity, re-run the job.
+    runs-on: macos-15
     timeout-minutes: 30
     permissions:
       contents: write      # create the GitHub Release (tag builds only)
