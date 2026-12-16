@@ -15,7 +15,7 @@ An **unofficial**, community-maintained build of [Spectacle](https://github.com/
 
 **Unchanged**
 
-- All window-positioning logic. 19 of the 20 JavaScript calculation files are byte-for-byte identical to 1.2. The remaining one includes the original author's own post-1.2 fix for a 1–2 px gap when centering ([#700](https://github.com/eczarny/spectacle/issues/700)).
+- All window-positioning logic. 19 of the 20 JavaScript calculation files are byte-for-byte identical to 1.2. The remaining one includes [a fix](https://github.com/eczarny/spectacle/commit/7c6c1c6f4797c8cfa65406968e336fc87d2b65d7) for a 1–2 px gap when centering ([#700](https://github.com/eczarny/spectacle/issues/700)), contributed by Worriorbg and merged into the original project after 1.2.
 - Keyboard shortcuts. Your existing `~/Library/Application Support/Spectacle/Shortcuts.json` is used as-is.
 
 **Changed**
@@ -27,7 +27,7 @@ An **unofficial**, community-maintained build of [Spectacle](https://github.com/
 - Deprecated AppKit APIs replaced. Release builds enable the Hardened Runtime and strip debug symbols.
 - New bundle identifier `io.github.daje0601.Spectacle`, so this build is not confused with the original.
 
-These changes were checked by decompiling both the original 1.2 binary and the new build ([rea](https://github.com/morluto/rea) + Hopper) and comparing them. Both have the same 26 classes and 326 methods, and the same window-moving logic.
+These changes were checked by decompiling both the original 1.2 binary and the new build ([rea](https://github.com/morluto/rea) + Hopper) and comparing them. Both have the same 26 classes and the same window-moving logic. Of the 326 methods in 1.2, 325 remain; the one removed only located the old Security preference pane.
 
 ## Install
 
