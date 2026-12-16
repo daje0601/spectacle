@@ -1,0 +1,110 @@
+name: Build and release
+
+# Tag pushes (v*) build, attest and publish a GitHub Release.
+# Manual runs (workflow_dispatch) build and attest only, and upload the zip as a workflow artifact.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    permissions:
+      contents: write      # create the GitHub Release (tag builds only)
+      id-token: write      # sign the build provenance attestation
+      attestations: write  # store the attestation
+    steps:
+      - name: Check out (full history, used for the build number)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Determine version
+        id: version
+        run: |
+          plist_version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "Spectacle/Supporting Files/Info.plist")
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            tag_version="${GITHUB_REF_NAME#v}"
+            if [ "$tag_version" != "$plist_version" ]; then
+              echo "::error::Tag $GITHUB_REF_NAME does not match CFBundleShortVersionString $plist_version"
+              exit 1
+            fi
+          fi
+          echo "version=$plist_version" >> "$GITHUB_OUTPUT"
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          sw_vers
+
+      - name: Build Universal app
+        run: |
+          xcodebuild -project Spectacle.xcodeproj -target Spectacle -configuration Release \
+            SYMROOT="$PWD/build" ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=- build
+
+      - name: Verify build
+        run: |
+          app=build/Release/Spectacle.app
+          bin="$app/Contents/MacOS/Spectacle"
+          archs=" $(lipo -archs "$bin") "
+          echo "Architectures:$archs"
+          case "$archs" in *" arm64 "*) ;; *) echo "::error::arm64 slice missing"; exit 1 ;; esac
+          case "$archs" in *" x86_64 "*) ;; *) echo "::error::x86_64 slice missing"; exit 1 ;; esac
+          codesign --verify --strict --verbose=2 "$app"
+          if ! codesign -dv "$app" 2>&1 | grep -q 'flags=.*runtime'; then
+            echo "::error::Hardened Runtime is not enabled"; exit 1
+          fi
+          if codesign -d --entitlements - "$app" 2>&1 | grep -q 'get-task-allow'; then
+            echo "::error::get-task-allow entitlement is present"; exit 1
+          fi
+          if grep -r -l -a '/Users/' "$app"; then
+            echo "::error::Build machine paths are embedded in the app"; exit 1
+          fi
+          echo "CFBundleVersion: $(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Contents/Info.plist")"
+
+      - name: Package
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir -p dist/stage
+          ditto build/Release/Spectacle.app dist/stage/Spectacle.app
+          cp LICENSE.md dist/stage/LICENSE.md
+          ditto -c -k --norsrc --noextattr --noacl dist/stage "dist/Spectacle-$VERSION.zip"
+          # Make sure the app still verifies after a zip round-trip.
+          mkdir -p dist/check && ditto -x -k "dist/Spectacle-$VERSION.zip" dist/check
+          codesign --verify --strict dist/check/Spectacle.app
+          (cd dist && shasum -a 256 "Spectacle-$VERSION.zip" > "Spectacle-$VERSION.zip.sha256")
+          cat "dist/Spectacle-$VERSION.zip.sha256"
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/Spectacle-*.zip
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Spectacle-${{ steps.version.outputs.version }}
+          path: |
+            dist/Spectacle-*.zip
+            dist/Spectacle-*.zip.sha256
+          if-no-files-found: error
+
+      - name: Create GitHub Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          sed "s/{{VERSION}}/$VERSION/g" .github/release-notes.md > dist/notes.md
+          gh release create "$GITHUB_REF_NAME" \
+            "dist/Spectacle-$VERSION.zip" "dist/Spectacle-$VERSION.zip.sha256" \
+            --title "Spectacle $VERSION for Apple Silicon" \
+            --notes-file dist/notes.md \
+            --verify-tag

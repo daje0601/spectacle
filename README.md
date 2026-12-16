@@ -38,6 +38,15 @@ These changes were checked by decompiling both the original 1.2 binary and the n
 
 > **After updating to a new version**, re-enable the Accessibility permission: remove Spectacle from the list with the "–" button and add it again. macOS treats each new unsigned build as a different app.
 
+### Verify your download (optional)
+
+Release zips are built from the tagged source by [GitHub Actions](.github/workflows/release.yml), not on a personal machine. Each release includes a SHA-256 checksum and a signed [build provenance attestation](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations).
+
+```sh
+shasum -a 256 Spectacle-<version>.zip    # compare with the .sha256 file on the release page
+gh attestation verify Spectacle-<version>.zip --repo daje0601/spectacle
+```
+
 ## Build from source
 
 ```sh
@@ -63,6 +72,7 @@ Spectacle was created by [Eric Czarny](https://github.com/eczarny) and contribut
   2. 처음 실행할 때 막히면 **시스템 설정 → 개인정보 보호 및 보안**에서 **그래도 열기**를 누르세요.
   3. **손쉬운 사용** 권한을 허용하면 바로 쓸 수 있어요.
 - **업데이트한 뒤에는** 손쉬운 사용 목록에서 Spectacle을 지웠다가 다시 추가해 주세요.
+- **배포 파일:** 개인 컴퓨터가 아니라 GitHub Actions가 소스에서 직접 빌드해요. 내려받은 파일이 그 빌드 결과인지는 위의 "Verify your download" 명령으로 확인할 수 있어요.
 - **라이선스:** 원본과 같은 MIT 라이선스예요.
 
 ---
