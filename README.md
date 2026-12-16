@@ -1,6 +1,73 @@
-# Spectacle
+# Spectacle for Apple Silicon
 
-[![Build Status](https://travis-ci.org/eczarny/spectacle.svg?branch=master)](https://travis-ci.org/eczarny/spectacle)
+An **unofficial**, community-maintained build of [Spectacle](https://github.com/eczarny/spectacle) by Eric Czarny, rebuilt as a Universal app (Apple Silicon + Intel) for current versions of macOS.
+
+> This fork is not affiliated with or endorsed by the original author. Spectacle is MIT-licensed, and this fork keeps the same license.
+
+## Why this fork exists
+
+- Spectacle's last release (1.2, December 2016) is Intel-only. On Apple Silicon Macs it runs only through Rosetta 2.
+- Starting with macOS Tahoe 26.4, macOS warns that Intel-only apps like this will stop working. Apple has announced that macOS 27 is the last release with full Rosetta 2 support ([Apple Developer News](https://developer.apple.com/news/?id=w5ngl9k2)).
+- The original project is archived and no longer maintained. Its author invited people to "feel free to make Spectacle your own."
+- Alternatives such as Rectangle exist, but some of us simply want Spectacle: the same window behaviour and the same keyboard shortcuts we have used for years. This fork keeps Spectacle as it was and changes only what is needed for it to keep running.
+
+## What changed, and what didn't
+
+**Unchanged**
+
+- All window-positioning logic. 19 of the 20 JavaScript calculation files are byte-for-byte identical to 1.2. The remaining one includes the original author's own post-1.2 fix for a 1–2 px gap when centering ([#700](https://github.com/eczarny/spectacle/issues/700)).
+- Keyboard shortcuts. Your existing `~/Library/Application Support/Spectacle/Shortcuts.json` is used as-is.
+
+**Changed**
+
+- Universal binary (arm64 + x86_64). Requires macOS 13 Ventura or later.
+- Removed the Sparkle auto-updater, because the original update feed is no longer maintained. New versions are published on this repository's [Releases](https://github.com/daje0601/spectacle/releases) page.
+- "Launch at login" now uses `SMAppService`; the old `LSSharedFileList` API was removed from macOS.
+- Accessibility permission: Spectacle now shows the system prompt and opens System Settings directly. The old dialog relied on an AppleScript that targeted the System Preferences app, which no longer exists.
+- Deprecated AppKit APIs replaced. Release builds enable the Hardened Runtime and strip debug symbols.
+- New bundle identifier `io.github.daje0601.Spectacle`, so this build is not confused with the original.
+
+These changes were checked by decompiling both the original 1.2 binary and the new build ([rea](https://github.com/morluto/rea) + Hopper) and comparing them. Both have the same 26 classes and 326 methods, and the same window-moving logic.
+
+## Install
+
+1. Download `Spectacle-<version>.zip` from [Releases](https://github.com/daje0601/spectacle/releases), unzip it, and move `Spectacle.app` to `/Applications`.
+2. Quit the old Spectacle if it is running.
+3. **First launch:** this build is ad-hoc signed and not notarized by Apple, so macOS blocks it the first time. Open **System Settings → Privacy & Security**, scroll down, click **Open Anyway** next to the message about Spectacle, and confirm.
+4. When asked, allow Spectacle in **System Settings → Privacy & Security → Accessibility**. Spectacle needs this permission to move and resize other apps' windows.
+
+> **After updating to a new version**, re-enable the Accessibility permission: remove Spectacle from the list with the "–" button and add it again. macOS treats each new unsigned build as a different app.
+
+## Build from source
+
+```sh
+git clone https://github.com/daje0601/spectacle.git
+cd spectacle
+xcodebuild -project Spectacle.xcodeproj -target Spectacle -configuration Release \
+  SYMROOT="$PWD/build" ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=- build
+open build/Release
+```
+
+Requires Xcode; tested with Xcode 27.2. The `SpectacleSpecs` test target still depends on Carthage and is not built by the command above.
+
+## License and credits
+
+Spectacle was created by [Eric Czarny](https://github.com/eczarny) and contributors, and is distributed under the MIT License (see [LICENSE](LICENSE)). The changes in this fork are released under the same license. All credit for Spectacle itself goes to the original authors.
+
+## 한국어 안내
+
+- **무엇인가요?** 개발이 끝난 창 정리 앱 Spectacle을 Apple Silicon(M 시리즈) Mac에서도 Rosetta 없이 돌아가도록 다시 빌드한 비공식 버전이에요.
+- **왜 만들었나요?** Spectacle 1.2는 Intel 전용이라 Rosetta 2로만 실행돼요. macOS 26.4부터는 곧 작동하지 않을 앱이라는 경고가 뜨고, Apple은 Rosetta 2를 macOS 27까지만 정식 지원한다고 발표했어요. 익숙한 단축키와 동작을 그대로 쓰려고 만들었어요.
+- **설치:**
+  1. [Releases](https://github.com/daje0601/spectacle/releases)에서 zip을 받아 압축을 풀고, `Spectacle.app`을 응용 프로그램 폴더로 옮기세요.
+  2. 처음 실행할 때 막히면 **시스템 설정 → 개인정보 보호 및 보안**에서 **그래도 열기**를 누르세요.
+  3. **손쉬운 사용** 권한을 허용하면 바로 쓸 수 있어요.
+- **업데이트한 뒤에는** 손쉬운 사용 목록에서 Spectacle을 지웠다가 다시 추가해 주세요.
+- **라이선스:** 원본과 같은 MIT 라이선스예요.
+
+---
+
+# Original README (eczarny/spectacle)
 
 Easily organize windows without using a mouse.
 
